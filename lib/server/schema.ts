@@ -1,4 +1,4 @@
-/** OpenAI Structured Outputs(JSON Schema, strict) — lib/types.ts 와 같은 모양 */
+/** 분석 결과 JSON Schema (Claude 도구 input_schema) — lib/types.ts 와 같은 모양 */
 const str = { type: "string" };
 
 const entry = {

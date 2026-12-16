@@ -1,6 +1,6 @@
 import type { AnalysisResult } from "@/lib/types";
 
-/** OPENAI_API_KEY 가 없을 때 화면 확인용 데모 결과 */
+/** ANTHROPIC_API_KEY 가 없을 때 화면 확인용 데모 결과 */
 export const MOCK_RESULT: AnalysisResult = {
   demo: true,
   properties: [

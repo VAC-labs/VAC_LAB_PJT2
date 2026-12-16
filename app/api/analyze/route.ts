@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ApiError, analyzeFiles, deleteFile, hasKey } from "@/lib/server/openai";
+import { ApiError, analyzeFiles, deleteFile, hasKey } from "@/lib/server/claude";
 import { MOCK_RESULT } from "@/lib/server/mock";
 
 export const runtime = "nodejs";
@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     const body = (await req.json()) as { files?: { fileId?: string; name?: string }[] };
     files = (body.files || [])
       .filter((f) => typeof f.fileId === "string" && /^[\w-]+$/.test(f.fileId))
-      .slice(0, 10)
+      .slice(0, 40)
       .map((f) => ({ fileId: f.fileId!, name: String(f.name || "문서.pdf").slice(0, 200) }));
     if (!files.length) return NextResponse.json({ error: "분석할 PDF가 없습니다." }, { status: 400 });
 

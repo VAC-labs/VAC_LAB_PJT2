@@ -6,10 +6,10 @@
 
 ## 처리 흐름
 
-1. 브라우저가 PDF를 4MB 조각으로 나눠 `/api/upload/*`로 보냄 → 서버가 OpenAI Uploads API에 올림
-   (Vercel 함수 요청 본문 4.5MB 제한 때문)
-2. `/api/analyze`가 파일 ID로 OpenAI Responses API(Structured Outputs)를 호출 → JSON 결과
-3. 분석이 끝나면 OpenAI에 올린 원본 파일은 바로 삭제
+1. 브라우저가 PDF를 `/api/upload`로 보냄 → 서버가 Claude Files API에 올림.
+   4MB가 넘는 PDF는 브라우저에서 페이지 단위로 나눠 보냄(Vercel 함수 요청 본문 4.5MB 제한 때문)
+2. `/api/analyze`가 파일 ID로 Claude Messages API를 호출. 결과 형식은 도구(tool) 강제 호출로 JSON 스키마에 고정
+3. 분석이 끝나면 Claude에 올린 원본 파일은 바로 삭제
 4. 화면에서 등기·대장 값을 다시 비교해 일치 / 불일치 / 표기 차이 / 확인 필요로 판정 (`lib/analysis.ts`)
 
 판독이 불명확한 값에는 모델이 `※검토※`를 붙이고, 화면에서 ! 아이콘으로 표시됩니다.
@@ -18,9 +18,8 @@
 
 | 이름 | 설명 |
 |---|---|
-| `OPENAI_API_KEY` | OpenAI API 키. 비워 두면 데모 데이터로 화면만 확인 |
-| `OPENAI_MODEL` | 선택. 기본 `gpt-5` (PDF 입력·Structured Outputs 지원 모델) |
-| `OPENAI_REASONING_EFFORT` | 선택. `minimal`·`low`·`medium`·`high`, 기본 `low` |
+| `ANTHROPIC_API_KEY` | Claude API 키 (console.anthropic.com). 비워 두면 데모 데이터로 화면만 확인 |
+| `ANTHROPIC_MODEL` | 선택. 기본 `claude-sonnet-5-5` (더 정밀하게: `claude-opus-5-5`) |
 
 ## 로컬 실행
 
@@ -33,4 +32,4 @@ npm run dev
 ## 공통 메뉴
 
 로고를 누르면 열리는 메뉴는 `https://vac-lab-pjt-1.vercel.app/menu.json`을 불러옵니다.
-이 사이트가 "현재"로 표시되려면 VAC_LAB_PJT1 저장소 `public/menu.json`의 "권리분석" `href`에 이 사이트 주소를 넣으세요.
+이 사이트가 "현재"로 표시되려면 VAC-labs/VAC_LAB_PJT1 저장소 `public/menu.json`의 "권리분석" `href`에 이 사이트 주소를 넣으세요.

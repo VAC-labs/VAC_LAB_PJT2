@@ -5,7 +5,7 @@ import Logo from "./Logo";
 import MenuDrawer from "./MenuDrawer";
 import Results from "./Results";
 import { HEADER_NOTE } from "@/lib/menu";
-import { analyze, uploadPdf } from "@/lib/upload";
+import { analyze, uploadPdf, type Uploaded } from "@/lib/upload";
 import type { AnalysisResult } from "@/lib/types";
 
 const MAX_FILES = 10;
@@ -86,12 +86,11 @@ export default function App() {
     try {
       const total = files.reduce((s, f) => s + f.size, 0);
       let done = 0;
-      const uploaded: { fileId: string; name: string }[] = [];
+      const uploaded: Uploaded[] = [];
       for (const [i, f] of files.entries()) {
         setStage(`PDF 업로드 중 (${i + 1}/${files.length})`);
-        const fileId = await uploadPdf(f, (sent) => setProgress(Math.round(((done + sent) / total) * 100)));
+        uploaded.push(...(await uploadPdf(f, (sent) => setProgress(Math.round(((done + sent) / total) * 100)))));
         done += f.size;
-        uploaded.push({ fileId, name: f.name });
       }
       setStage("부동산 공부를 분석하고 있습니다.");
       const result = await analyze(uploaded);
