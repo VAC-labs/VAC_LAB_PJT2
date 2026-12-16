@@ -28,7 +28,7 @@ export const MOCK_RESULT: AnalysisResult = {
       ],
       special: [{ date: "2003-11-05", text: "면적 정정 (231.4㎡ → 231.5㎡)\n지적재조사", source: "토지대장 p.1" }],
       landUse: [
-        { category: "용도지역", name: "제2종일반주거지역", law: "국토의 계획 및 이용에 관한 법률", restrictions: "건폐율 60% 이하\n용적률 200% 이하 (서울시 도시계획 조례)\n4층 이하 공동주택 등 일부 제한", legalSources: [{ title: "국토계획법", url: "https://www.law.go.kr/법령/국토의계획및이용에관한법률" }] },
+        { category: "용도지역", name: "제2종일반주거지역", law: "국토의 계획 및 이용에 관한 법률", restrictions: "건폐율 60% 이하\n용적률 200% 이하 (서울시 도시계획 조례)\n4층 이하 공동주택 등 일부 제한", legalSources: [{ title: "국토의 계획 및 이용에 관한 법률 제77조(용도지역의 건폐율)", url: "https://www.law.go.kr/법령/국토의계획및이용에관한법률/제77조" }, { title: "국토의 계획 및 이용에 관한 법률 제78조(용도지역에서의 용적률)", url: "https://www.law.go.kr/법령/국토의계획및이용에관한법률/제78조" }] },
         { category: "용도지구", name: "최고고도지구", law: "국토의 계획 및 이용에 관한 법률", restrictions: "건축물 높이 최고한도 제한 (도시관리계획으로 정함)", legalSources: [] },
         { category: "다른 법령", name: "가축사육제한구역", law: "가축분뇨의 관리 및 이용에 관한 법률", restrictions: "전부 제한구역", legalSources: [{ title: "가축분뇨법", url: "https://www.law.go.kr/법령/가축분뇨의관리및이용에관한법률" }] },
         { category: "기타 법령", name: "상대보호구역", law: "교육환경 보호에 관한 법률", restrictions: "학교 경계로부터 200m 이내\n유해시설 설치 제한", legalSources: [] },

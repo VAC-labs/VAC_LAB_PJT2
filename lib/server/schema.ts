@@ -46,8 +46,8 @@ const landUse = {
         additionalProperties: false,
         required: ["title", "url"],
         properties: {
-          title: str,
-          url: { type: "string", description: "https://www.law.go.kr/법령/{법령명} 형식만" },
+          title: { type: "string", description: "법령명 제N조(조문제목)" },
+          url: { type: "string", description: "https://www.law.go.kr/법령/{법령명}/제N조 형식만" },
         },
       },
     },

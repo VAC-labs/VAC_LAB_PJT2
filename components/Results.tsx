@@ -1,6 +1,9 @@
-import { Fragment, type ReactNode } from "react";
+"use client";
+
+import { Fragment, useCallback, useState, type ReactNode } from "react";
+import LawModal, { type LawRef } from "./LawModal";
 import { decide, hasContent, labelled, lines, shortAddress, sortByDate, struckViolations, timeline, uncertain } from "@/lib/analysis";
-import type { AnalysisResult, Entry, Property } from "@/lib/types";
+import type { AnalysisResult, Entry, LandUse as LandUseItem, Property } from "@/lib/types";
 
 const WARN_TITLE = "OCR 판독이 불명확합니다. 원본 확인이 필요합니다.";
 
@@ -26,12 +29,15 @@ function T({ children }: { children: string | undefined }) {
   );
 }
 
-function Bullets({ text, className = "" }: { text: string; className?: string }) {
+function Bullets({ text, className = "", tail }: { text: string; className?: string; tail?: ReactNode }) {
+  const ls = lines(text);
+  if (!ls.length && tail) return <span className="bullets-tail">{tail}</span>;
   return (
     <ul className={`bullets ${className}`}>
-      {lines(text).map((l, i) => (
+      {ls.map((l, i) => (
         <li key={i}>
           <T>{l}</T>
+          {i === ls.length - 1 && tail}
         </li>
       ))}
     </ul>
@@ -233,13 +239,39 @@ const GROUPS = [
 function safeUrl(url: string) {
   try {
     const u = new URL(url);
-    return u.protocol === "https:" ? u.href : null;
+    return u.protocol === "https:" && /(^|\.)law\.go\.kr$/.test(u.hostname) ? u.href : null;
   } catch {
     return null;
   }
 }
 
+/** 근거 법령 목록: 모델이 준 조문 링크, 없으면 법령명으로 국가법령정보센터 주소를 만듦 */
+function lawRefs(item: LandUseItem): LawRef[] {
+  const refs = (item.legalSources || [])
+    .map((s) => ({ title: (s.title || item.law || "근거 법령").trim(), href: safeUrl(s.url) }))
+    .filter((s): s is LawRef => !!s.href);
+  if (refs.length) return refs;
+  const laws = String(item.law || "")
+    .split(/\n|,|·|및(?=\s*[「『])/)
+    .map((x) => x.replace(/[「」『』]/g, "").trim())
+    .filter((x) => x.length > 2);
+  return laws.map((name) => ({ title: name, href: `https://www.law.go.kr/법령/${encodeURIComponent(name.replace(/\s+/g, ""))}` }));
+}
+
+function LawIcon({ law, onOpen }: { law: LawRef; onOpen: (l: LawRef) => void }) {
+  return (
+    <button type="button" className="law-icon" data-tip={law.title} aria-label={`${law.title} 조문 보기`} onClick={() => onOpen(law)}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 19.5V4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5zm0 0A1.5 1.5 0 0 0 5.5 21H20" />
+        <path d="M9 8h7M9 11.5h5" />
+      </svg>
+    </button>
+  );
+}
+
 function LandUse({ list }: { list: { p: Property; label: string }[] }) {
+  const [law, setLaw] = useState<LawRef | null>(null);
+  const close = useCallback(() => setLaw(null), []);
   const rows: ReactNode[] = [];
   for (const { p, label } of list) {
     const items = (p.landUse || []).filter((x) => x.name && !/^(해당 없음|미지정|없음)$/.test(x.name));
@@ -251,8 +283,14 @@ function LandUse({ list }: { list: { p: Property; label: string }[] }) {
     let first = true;
     for (const { g, gi } of groups) {
       gi.forEach((item, i) => {
-        const sources = (item.legalSources || []).map((s) => ({ ...s, href: safeUrl(s.url) })).filter((s) => s.href);
-        const law = String(item.law || "").replace(/\n+/g, " ");
+        const refs = lawRefs(item);
+        const tail = refs.length ? (
+          <span className="law-icons">
+            {refs.map((r, k) => (
+              <LawIcon key={k} law={r} onOpen={setLaw} />
+            ))}
+          </span>
+        ) : null;
         rows.push(
           <tr key={`${label}-${g.name}-${i}`} className={first ? "property-start" : i === 0 ? "group-start" : undefined}>
             {first && <RowHead label={label} identity={p.identity} rowSpan={total} />}
@@ -265,21 +303,7 @@ function LandUse({ list }: { list: { p: Property; label: string }[] }) {
               <T>{item.name.replace(/\n+/g, " ")}</T>
             </td>
             <td>
-              {sources.length ? (
-                <a className="legal-source" href={sources[0].href!} target="_blank" rel="noopener noreferrer">
-                  <T>{law || sources[0].title || "근거 법령"}</T> ↗
-                </a>
-              ) : (
-                <T>{law}</T>
-              )}
-              {sources.slice(1).map((s, k) => (
-                <a key={k} className="legal-source extra" href={s.href!} target="_blank" rel="noopener noreferrer">
-                  {s.title || "관련 법령"} ↗
-                </a>
-              ))}
-            </td>
-            <td>
-              <Bullets text={item.restrictions} />
+              <Bullets text={item.restrictions} tail={tail} />
             </td>
           </tr>
         );
@@ -297,23 +321,22 @@ function LandUse({ list }: { list: { p: Property; label: string }[] }) {
         <table className="grid land-use">
           <colgroup>
             <col style={{ width: "11%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "20%" }} />
-            <col style={{ width: "23%" }} />
-            <col style={{ width: "36%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "24%" }} />
+            <col style={{ width: "54%" }} />
           </colgroup>
           <thead>
             <tr>
               <th scope="col">구분</th>
               <th scope="col">법령 구분</th>
               <th scope="col">명칭</th>
-              <th scope="col">근거 법령</th>
               <th scope="col">주요 제한사항</th>
             </tr>
           </thead>
           <tbody>{rows}</tbody>
         </table>
       </div>
+      <LawModal law={law} onClose={close} />
     </section>
   );
 }
