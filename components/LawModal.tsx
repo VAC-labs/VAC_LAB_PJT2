@@ -1,14 +1,38 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export interface LawRef {
   title: string;
   href: string;
 }
 
-/** 국가법령정보센터 조문을 모달 안에 띄움 */
+interface Article {
+  law: string;
+  efYd: string;
+  paragraphs: { level: number; text: string }[];
+  url: string;
+}
+
+/** https://www.law.go.kr/법령/{법령명}/제{N}조 → { name, jo } */
+function parseHref(href: string) {
+  try {
+    const parts = decodeURIComponent(new URL(href).pathname).split("/").filter(Boolean);
+    if (parts[0] !== "법령" || !parts[1]) return null;
+    const jo = parts[2]?.match(/^제(\d+)조(?:의(\d+))?/);
+    return { name: parts[1], jo: jo ? jo[1] + (jo[2] ? `의${jo[2]}` : "") : "" };
+  } catch {
+    return null;
+  }
+}
+
+const fmtDate = (d: string) => (/^\d{8}$/.test(d) ? `${d.slice(0, 4)}. ${+d.slice(4, 6)}. ${+d.slice(6)}.` : "");
+
+/** 근거 법령 조문을 모달로 표시 (국가법령정보센터 본문에서 해당 조문만 가져옴, 실패하면 사이트를 그대로 띄움) */
 export default function LawModal({ law, onClose }: { law: LawRef | null; onClose: () => void }) {
+  const [article, setArticle] = useState<Article | null>(null);
+  const [state, setState] = useState<"loading" | "ok" | "frame">("loading");
+
   useEffect(() => {
     if (!law) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -21,11 +45,34 @@ export default function LawModal({ law, onClose }: { law: LawRef | null; onClose
     };
   }, [law, onClose]);
 
+  useEffect(() => {
+    if (!law) return;
+    setArticle(null);
+    const ref = parseHref(law.href);
+    if (!ref?.jo) {
+      setState("frame");
+      return;
+    }
+    setState("loading");
+    let alive = true;
+    fetch(`/api/law?name=${encodeURIComponent(ref.name)}&jo=${encodeURIComponent(ref.jo)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((a: Article) => {
+        if (!alive) return;
+        setArticle(a);
+        setState("ok");
+      })
+      .catch(() => alive && setState("frame"));
+    return () => {
+      alive = false;
+    };
+  }, [law]);
+
   if (!law) return null;
   return (
     <div className="law-modal-root" role="dialog" aria-modal="true" aria-label={law.title}>
       <div className="law-modal-backdrop" onClick={onClose} />
-      <div className="law-modal">
+      <div className={`law-modal ${state === "frame" ? "wide" : ""}`}>
         <div className="law-modal-head">
           <div className="law-modal-title">
             <span className="law-modal-badge">국가법령정보센터</span>
@@ -38,7 +85,30 @@ export default function LawModal({ law, onClose }: { law: LawRef | null; onClose
             ×
           </button>
         </div>
-        <iframe className="law-modal-frame" src={law.href} title={law.title} />
+        {state === "loading" && <div className="law-modal-loading">조문을 불러오는 중…</div>}
+        {state === "ok" && article && (
+          <div className="law-article">
+            <div className="law-article-law">
+              {article.law}
+              {fmtDate(article.efYd) && <span> · 시행 {fmtDate(article.efYd)}</span>}
+            </div>
+            {article.paragraphs.map((p, i) => {
+              const m = i === 0 ? p.text.match(/^(제\d+조(?:의\d+)?\([^)]*\))\s*(.*)$/) : null;
+              return (
+                <p key={i} className={`law-p lv${p.level}`}>
+                  {m ? (
+                    <>
+                      <strong>{m[1]}</strong> {m[2]}
+                    </>
+                  ) : (
+                    p.text
+                  )}
+                </p>
+              );
+            })}
+          </div>
+        )}
+        {state === "frame" && <iframe className="law-modal-frame" src={law.href} title={law.title} />}
       </div>
     </div>
   );
