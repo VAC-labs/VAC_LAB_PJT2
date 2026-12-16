@@ -134,10 +134,10 @@ function VerifyTable({ p }: { p: Property }) {
           <th scope="row">
             <T>{item.item.replace(/\s*\(건축물대장\)$/, "")}</T>
           </th>
-          <td>
+          <td className="val">
             <T>{a}</T>
           </td>
-          <td>
+          <td className="val">
             <T>{b}</T>
           </td>
           <td className={`verdict ${v.cls}`}>{v.label}</td>
@@ -338,9 +338,6 @@ export default function Results({ data }: { data: AnalysisResult }) {
   const list = labelled(data.properties || []);
   return (
     <div className="results">
-      <Registry list={list} />
-      <Comparison list={list} />
-      <LandUse list={list} />
       {(data.notes || []).length > 0 && (
         <section className="notes">
           <h2>확인 필요사항</h2>
@@ -353,6 +350,9 @@ export default function Results({ data }: { data: AnalysisResult }) {
           </ul>
         </section>
       )}
+      <Comparison list={list} />
+      <Registry list={list} />
+      <LandUse list={list} />
     </div>
   );
 }

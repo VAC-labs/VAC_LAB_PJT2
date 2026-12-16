@@ -40,7 +40,7 @@ export default function MenuDrawer({ open, onClose }: { open: boolean; onClose: 
         <ol className="drawer-list">
           {error && <li className="drawer-soon" style={{ padding: 12 }}>메뉴를 불러오지 못했습니다.</li>}
           {(data?.items ?? []).map((m, i) => {
-            const current = isCurrentSite(m.href);
+            const current = isCurrentSite(m.href, m.title);
             const body = (
               <>
                 <span className="drawer-num">{i + 1}</span>

@@ -18,8 +18,12 @@ export interface MenuData {
 
 export const MENU_URL = "https://vac-lab-pjt-1.vercel.app/menu.json";
 
-/** 메뉴 항목이 지금 보고 있는 사이트인지 (호스트 기준) */
-export function isCurrentSite(href: string) {
+/** 이 사이트의 메뉴 항목 제목 — 주소가 아직 menu.json에 없어도 "현재"로 표시 */
+export const SITE_TITLE = "권리분석";
+
+/** 메뉴 항목이 지금 보고 있는 사이트인지 (제목 또는 호스트 기준) */
+export function isCurrentSite(href: string, title?: string) {
+  if (title === SITE_TITLE) return true;
   if (!href || typeof window === "undefined") return false;
   try {
     return new URL(href, window.location.href).host === window.location.host;

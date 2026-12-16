@@ -91,3 +91,14 @@ export function analyze(files: Uploaded[]) {
     body: JSON.stringify({ files }),
   });
 }
+
+/** 남은 시간 추정용 쪽수 (읽지 못하면 용량으로 추정) */
+export async function countPages(file: File) {
+  try {
+    const { PDFDocument } = await import("pdf-lib");
+    const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
+    return doc.getPageCount();
+  } catch {
+    return Math.max(1, Math.round(file.size / 150_000));
+  }
+}

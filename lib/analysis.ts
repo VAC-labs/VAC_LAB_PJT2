@@ -48,7 +48,7 @@ export function timeline(p: Property) {
   }));
 }
 
-export type Verdict = { label: "일치" | "불일치" | "표기 차이" | "확인 필요"; reason: string; cls: "consistent" | "inconsistent" | "match-status" };
+export type Verdict = { label: "일치" | "불일치" | "확인 필요"; reason: string; cls: "consistent" | "inconsistent" | "match-status" };
 
 /** 등기·대장 값과 모델 판정을 함께 보고 최종 판정 */
 export function decide(item: Comparison, a: string, b: string, identity: string): Verdict {
@@ -60,7 +60,7 @@ export function decide(item: Comparison, a: string, b: string, identity: string)
   if (item.literal)
     return squash(a) === squash(b)
       ? { label: "일치", reason: "원문 표기 동일", cls: "consistent" }
-      : { label: "표기 차이", reason: "실제 동일 여부는 확인 불가", cls: "match-status" };
+      : review("표기 차이 · 실제 동일 여부 확인 필요");
   if (!["一致", "不一致"].includes(item.result)) return review(item.detail || "비교 기준 확인 필요");
 
   let same = squash(a) === squash(b);
