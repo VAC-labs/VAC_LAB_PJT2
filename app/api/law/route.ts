@@ -17,7 +17,8 @@ export async function GET(req: Request) {
 
   try {
     // 1) 법령 페이지에서 법령 일련번호·시행일
-    const page = await fetch(`${BASE}/법령/${encodeURIComponent(name)}`, { headers: { "user-agent": UA }, cache: "no-store" });
+    const lawUrl = `${BASE}/${encodeURIComponent("법령")}/${encodeURIComponent(name)}`;
+    const page = await fetch(lawUrl, { headers: { "user-agent": UA }, cache: "no-store" });
     const html = await page.text();
     const cookie = (page.headers.getSetCookie?.() || []).map((c) => c.split(";")[0]).join("; ");
     const lsiSeq = html.match(/id="frm_lsiSeq"[^>]*value="(\d+)"/)?.[1];
@@ -28,7 +29,7 @@ export async function GET(req: Request) {
     const body = new URLSearchParams({ lsiSeq, efYd, chrClsCd: "010202", ancYnChk: "0", nwJoYnInfo: "Y", efGubun: "Y" });
     const res = await fetch(`${BASE}/LSW/lsInfoR.do`, {
       method: "POST",
-      headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded; charset=UTF-8", referer: `${BASE}/법령/${encodeURIComponent(name)}`, ...(cookie ? { cookie } : {}) },
+      headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded; charset=UTF-8", referer: lawUrl, ...(cookie ? { cookie } : {}) },
       body,
       cache: "no-store",
     });
