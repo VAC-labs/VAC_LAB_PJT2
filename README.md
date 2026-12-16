@@ -8,7 +8,7 @@
 
 1. 브라우저가 PDF를 `/api/upload`로 보냄 → 서버가 Claude Files API에 올림.
    4MB가 넘는 PDF는 브라우저에서 페이지 단위로 나눠 보냄(Vercel 함수 요청 본문 4.5MB 제한 때문)
-2. `/api/analyze`가 파일 ID로 Claude Messages API를 호출. 결과 형식은 도구(tool) 강제 호출로 JSON 스키마에 고정
+2. `/api/analyze`가 파일 ID로 Claude Messages API를 호출. 결과 형식은 구조화 출력(`output_config.format` JSON Schema)으로 고정
 3. 분석이 끝나면 Claude에 올린 원본 파일은 바로 삭제
 4. 화면에서 등기·대장 값을 다시 비교해 일치 / 불일치 / 표기 차이 / 확인 필요로 판정 (`lib/analysis.ts`)
 
