@@ -51,6 +51,10 @@ export async function GET(req: Request) {
     );
   } catch (e) {
     console.error("law", e);
-    return NextResponse.json({ error: "국가법령정보센터에 연결하지 못했습니다." }, { status: 502 });
+    const err = e as Error & { cause?: { code?: string; message?: string } };
+    return NextResponse.json(
+      { error: "국가법령정보센터에 연결하지 못했습니다.", detail: `${err.message} ${err.cause?.code || ""} ${err.cause?.message || ""}`.trim() },
+      { status: 502 }
+    );
   }
 }
