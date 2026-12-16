@@ -171,6 +171,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .law-article-law { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
 .law-p { margin: 0 0 4px; }
 .law-p strong { color: var(--blue); }
+.law-note { color: #9ca3af; font-size: 12.5px; }
+.law-p.lv0 + .law-p.lv0 { margin-top: 8px; }
 .law-p.lv1 { padding-left: 1.2em; }
 .law-p.lv2 { padding-left: 2.4em; }
 .law-p.lv3 { padding-left: 3.6em; }

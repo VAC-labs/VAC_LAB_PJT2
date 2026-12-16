@@ -26,6 +26,28 @@ function parseHref(href: string) {
   }
 }
 
+/** 항(①)·호(1.)·목(가.) 기준 들여쓰기 */
+function level(text: string, fallback: number) {
+  if (/^[①-⑳㉑-㉟]/.test(text)) return 0;
+  if (/^\d+(의\d+)?\.\s/.test(text)) return 1;
+  if (/^[가-하]\.\s/.test(text)) return 2;
+  if (/^\d+\)\s/.test(text)) return 3;
+  return fallback;
+}
+
+/** <개정 …> 같은 연혁 표시는 흐리게 */
+function withNotes(text: string) {
+  return text.split(/(<[^<>]*>|\[[^\[\]]*(?:개정|신설|시행일|본조)[^\[\]]*\])/).map((t, i) =>
+    /^[<[]/.test(t) ? (
+      <span key={i} className="law-note">
+        {t}
+      </span>
+    ) : (
+      t
+    )
+  );
+}
+
 const fmtDate = (d: string) => (/^\d{8}$/.test(d) ? `${d.slice(0, 4)}. ${+d.slice(4, 6)}. ${+d.slice(6)}.` : "");
 
 /** 근거 법령 조문을 모달로 표시 (국가법령정보센터 본문에서 해당 조문만 가져옴, 실패하면 사이트를 그대로 띄움) */
@@ -95,13 +117,13 @@ export default function LawModal({ law, onClose }: { law: LawRef | null; onClose
             {article.paragraphs.map((p, i) => {
               const m = i === 0 ? p.text.match(/^(제\d+조(?:의\d+)?\([^)]*\))\s*(.*)$/) : null;
               return (
-                <p key={i} className={`law-p lv${p.level}`}>
+                <p key={i} className={`law-p lv${i === 0 ? 0 : level(p.text, p.level)}`}>
                   {m ? (
                     <>
-                      <strong>{m[1]}</strong> {m[2]}
+                      <strong>{m[1]}</strong> {withNotes(m[2])}
                     </>
                   ) : (
-                    p.text
+                    withNotes(p.text)
                   )}
                 </p>
               );
