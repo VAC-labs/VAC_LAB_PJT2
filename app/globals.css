@@ -127,7 +127,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .verify thead th { height: 38px; font-size: 12.5px; }
 .verify tbody th { font-weight: 600; }
 .verify .basis, .verify td.val { text-align: left; color: var(--ink-2); }
-.verify td.val { color: var(--ink); }
+.verify td.val { color: var(--ink); white-space: pre-line; }
 .verify small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
 .verdict { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; height: 26px; padding: 0 10px; border-radius: 13px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .verdict.consistent { background: #e8f0ff; color: var(--blue); }
@@ -143,11 +143,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* 토지이용계획 */
 .land-use-block + .land-use-block { margin-top: 16px; }
-.land-use-address { font-size: 13px; font-weight: 400; color: var(--muted); margin: 0 0 8px; }
-.land-use-address .prop-label { font-size: 13px; margin-right: 4px; }
 .land-use tbody th { text-align: center; vertical-align: middle; }
-.land-use .cat { display: block; margin-top: 3px; font-size: 11px; color: #9ca3af; }
-.legal-source { display: block; font-size: 11.5px; color: var(--blue); margin-top: 4px; text-decoration: none; }
+.land-use th.law-group { font-weight: 600; color: var(--ink-2); }
+.legal-source { color: var(--blue); text-decoration: none; }
+.legal-source.extra { display: block; font-size: 11.5px; margin-top: 4px; }
 .legal-source:hover { text-decoration: underline; }
 
 .notes { margin-bottom: 0; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 16px 20px; color: #9a3412; font-size: 13px; line-height: 1.7; }
@@ -193,7 +192,7 @@ a.drawer-item:hover .drawer-arrow { color: var(--blue); transform: translateX(3p
   @page { size: A4 landscape; margin: 10mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: #fff; }
-  .app { min-width: 0; min-height: 0; }
+  .app { min-width: 0; min-height: 0; width: 90%; margin: 0 auto; }
   .topbar { position: static; height: 44px; padding: 0; border-bottom: 2px solid var(--ink); }
   .topbar h1 { font-size: 17px; }
   .company { font-size: 9px; }

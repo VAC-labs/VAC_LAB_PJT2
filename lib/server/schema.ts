@@ -15,12 +15,14 @@ const entry = {
 const comparison = {
   type: "object",
   additionalProperties: false,
-  required: ["item", "registry", "landLedger", "buildingLedger", "result", "detail", "literal", "source"],
+  required: ["item", "registry", "landLedger", "buildingLedger", "registryKey", "ledgerKey", "result", "detail", "literal", "source"],
   properties: {
     item: str,
-    registry: { type: "string", description: "등기사항전부증명서의 값(원문 표기). 서류가 없으면 '미첨부'" },
-    landLedger: { type: "string", description: "토지대장 값(원문 표기). 토지가 아니면 빈 문자열, 서류가 없으면 '미첨부'" },
-    buildingLedger: { type: "string", description: "건축물대장 값(원문 표기). 건물·구분건물이 아니면 빈 문자열, 서류가 없으면 '미첨부'" },
+    registry: { type: "string", description: "등기사항전부증명서에 적힌 그대로(변형 없이). 서류가 없으면 '미첨부'" },
+    landLedger: { type: "string", description: "토지대장에 적힌 그대로(변형 없이). 토지가 아니면 빈 문자열, 서류가 없으면 '미첨부'" },
+    buildingLedger: { type: "string", description: "건축물대장에 적힌 그대로(변형 없이). 건물·구분건물이 아니면 빈 문자열, 서류가 없으면 '미첨부'" },
+    registryKey: { type: "string", description: "판정용으로 정리한 등기 값 (지번 주소·지목 명칭·이름·㎡ 숫자). 해당 없으면 빈 문자열" },
+    ledgerKey: { type: "string", description: "판정용으로 정리한 대장 값. 해당 없으면 빈 문자열" },
     result: { type: "string", enum: ["一致", "不一致", "판단불가"] },
     detail: { type: "string", description: "판정 근거를 짧게" },
     literal: { type: "boolean", description: "지번·성명처럼 원문 표기만 비교하는 항목이면 true" },

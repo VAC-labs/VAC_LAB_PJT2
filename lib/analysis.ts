@@ -114,6 +114,11 @@ export function decide(item: Comparison, a: string, b: string, identity: string)
   if ([a, b].some((x) => !x || /확인\s*불가|자료 없음|미상|정보 없음|없음$|미첨부|미기재|명시 없음|해당 없음|^[-—]$/.test(x)))
     return review("비교값 부족");
   const name = item.item;
+  // 화면에는 원문(a, b)을 보여주고, 규칙 판정은 정리 값(있으면)으로
+  const raw = [a, b];
+  a = item.registryKey?.trim() || a;
+  b = item.ledgerKey?.trim() || b;
+  if ([a, b].some(uncertain)) return review("원본 판독 필요");
 
   if (/지목/.test(name)) {
     const [ja, jb] = [jimok(a), jimok(b)];
@@ -143,7 +148,7 @@ export function decide(item: Comparison, a: string, b: string, identity: string)
 
   // 그 밖의 항목: 표기 비교 + 모델 판정
   const squash = (x: string) => x.replace(/\s/g, "");
-  const same = squash(a) === squash(b);
+  const same = squash(raw[0]) === squash(raw[1]);
   if (same) return item.result === "不一致" ? review("표시값과 판정 상충") : ok("표기 동일");
   if (item.literal) return review("표기 차이");
   if (item.result === "一致") return ok("실질 동일");
@@ -151,13 +156,40 @@ export function decide(item: Comparison, a: string, b: string, identity: string)
   return review("비교 기준 확인 필요");
 }
 
-/* ── 위반건축물: 표기와 해제가 함께 있으면 표기에 취소선 ── */
+/* ── 위반건축물: 해제된 표기에만 취소선 ──
+ * 1) 해제 문구에 표기의 문서번호(주택과-46393) 또는 표기 일자(2016.12.27)가 있으면 그 표기를 해제
+ * 2) 어느 표기도 가리키지 않는 해제는, 그보다 앞선 표기 중 아직 해제되지 않은 가장 최근 것을 해제 */
 const isViolation = (t: string) => /위반\s*건축물|위반건축/.test(t);
-const isRelease = (t: string) => /해제|해소|삭제|말소|시정\s*완료/.test(t);
-export function struckViolations(texts: string[]) {
-  const hasMark = texts.some((t) => isViolation(t) && !isRelease(t));
-  const hasRelease = texts.some((t) => isViolation(t) && isRelease(t));
-  return texts.map((t) => hasMark && hasRelease && isViolation(t) && !isRelease(t));
+const isRelease = (t: string) => /해제|해소|시정\s*완료/.test(t);
+const docNos = (t: string) => [...t.matchAll(/[가-힣]+과\s*-\s*(\d+)/g)].map((m) => m[0].replace(/\s/g, ""));
+const dateForms = (d: string) => {
+  const m = d.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return [];
+  const [, y, mo, da] = m;
+  return [`${y}.${mo}.${da}`, `${y}-${mo}-${da}`, `${y}.${+mo}.${+da}`, `${y}. ${+mo}. ${+da}`, `${y}년 ${+mo}월 ${+da}일`];
+};
+export function struckViolations(entries: { date?: string; text: string }[]) {
+  const marks = entries.map((e, i) => ({ i, e })).filter(({ e }) => isViolation(e.text) && !isRelease(e.text));
+  const releases = entries.map((e, i) => ({ i, e })).filter(({ e }) => isViolation(e.text) && isRelease(e.text));
+  const released = new Set<number>();
+  const unreferenced: typeof releases = [];
+  for (const r of releases) {
+    const text = r.e.text.replace(/\s/g, "");
+    const hits = marks.filter(({ e }) => {
+      // 해제 문구에서 자기 자신의 번호(첫 번호)는 제외하고 비교
+      const own = docNos(r.e.text)[0];
+      const byNo = docNos(e.text).some((n) => n !== own && text.includes(n));
+      const byDate = !!e.date && dateForms(e.date).some((f) => r.e.text.includes(f) || text.includes(f.replace(/\s/g, "")));
+      return byNo || byDate;
+    });
+    if (hits.length) hits.forEach((h) => released.add(h.i));
+    else unreferenced.push(r);
+  }
+  for (const r of unreferenced) {
+    const prev = marks.filter((m) => !released.has(m.i) && (m.e.date || "") <= (r.e.date || "9999")).pop();
+    if (prev) released.add(prev.i);
+  }
+  return entries.map((_, i) => released.has(i));
 }
 
 export const KIND_ORDER = ["토지", "건물", "구분건물"];

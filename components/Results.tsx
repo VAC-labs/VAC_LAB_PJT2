@@ -44,11 +44,6 @@ function Entries({ items }: { items: Entry[] }) {
       {items.map((item, i) => (
         <li key={i}>
           <Bullets text={item.text} />
-          {item.source && (
-            <small className="src">
-              <T>{item.source}</T>
-            </small>
-          )}
         </li>
       ))}
     </ul>
@@ -172,7 +167,7 @@ function Comparison({ list }: { list: { p: Property; label: string }[] }) {
     .map(({ p, label }) => {
       const verify = <VerifyTable p={p} />;
       const specials = sortByDate((p.special || []).filter(hasContent));
-      const struck = struckViolations(specials.map((s) => s.text));
+      const struck = struckViolations(specials);
       const hasVerify = (p.comparison || []).some((c) => c.item) && !!p.pair?.length;
       if (!hasVerify && !specials.length) return null;
       return (
@@ -245,78 +240,80 @@ function safeUrl(url: string) {
 }
 
 function LandUse({ list }: { list: { p: Property; label: string }[] }) {
-  const blocks = list
-    .map(({ p, label }) => {
-      const items = (p.landUse || []).filter((x) => x.name && !/^(해당 없음|미지정|없음)$/.test(x.name));
-      if (!items.length) return null;
-      const rows: ReactNode[] = [];
-      for (const g of GROUPS) {
-        const gi = g.categories.flatMap((c) => items.filter((x) => x.category === c));
-        gi.forEach((item, i) => {
-          rows.push(
-            <tr key={`${g.name}-${i}`} className={i === 0 ? "group-start" : undefined}>
-              {i === 0 && (
-                <th scope="rowgroup" rowSpan={gi.length}>
-                  {g.name}
-                </th>
+  const rows: ReactNode[] = [];
+  for (const { p, label } of list) {
+    const items = (p.landUse || []).filter((x) => x.name && !/^(해당 없음|미지정|없음)$/.test(x.name));
+    if (!items.length) continue;
+    const groups = GROUPS.map((g) => ({ g, gi: g.categories.flatMap((c) => items.filter((x) => x.category === c)) })).filter(
+      (x) => x.gi.length
+    );
+    const total = groups.reduce((n, x) => n + x.gi.length, 0);
+    let first = true;
+    for (const { g, gi } of groups) {
+      gi.forEach((item, i) => {
+        const sources = (item.legalSources || []).map((s) => ({ ...s, href: safeUrl(s.url) })).filter((s) => s.href);
+        const law = String(item.law || "").replace(/\n+/g, " ");
+        rows.push(
+          <tr key={`${label}-${g.name}-${i}`} className={first ? "property-start" : i === 0 ? "group-start" : undefined}>
+            {first && <RowHead label={label} identity={p.identity} rowSpan={total} />}
+            {i === 0 && (
+              <th scope="rowgroup" rowSpan={gi.length} className="law-group">
+                {g.name}
+              </th>
+            )}
+            <td>
+              <T>{item.name.replace(/\n+/g, " ")}</T>
+            </td>
+            <td>
+              {sources.length ? (
+                <a className="legal-source" href={sources[0].href!} target="_blank" rel="noopener noreferrer">
+                  <T>{law || sources[0].title || "근거 법령"}</T> ↗
+                </a>
+              ) : (
+                <T>{law}</T>
               )}
-              <td>
-                <T>{item.name.replace(/\n+/g, " ")}</T>
-                <small className="cat">{item.category}</small>
-              </td>
-              <td>
-                <T>{String(item.law || "").replace(/\n+/g, " ")}</T>
-                {(item.legalSources || []).map((s, k) => {
-                  const href = safeUrl(s.url);
-                  return href ? (
-                    <a key={k} className="legal-source" href={href} target="_blank" rel="noopener noreferrer">
-                      {s.title || "근거 법령"} ↗
-                    </a>
-                  ) : null;
-                })}
-              </td>
-              <td>
-                <Bullets text={item.restrictions} />
-              </td>
-            </tr>
-          );
-        });
-      }
-      return (
-        <div key={label} className="land-use-block">
-          <h3 className="land-use-address">
-            <span className="prop-label">{label}</span> <T>{shortAddress(p.identity)}</T>
-          </h3>
-          <div className="card table-card">
-            <table className="grid land-use">
-              <colgroup>
-                <col style={{ width: "13%" }} />
-                <col style={{ width: "22%" }} />
-                <col style={{ width: "25%" }} />
-                <col style={{ width: "40%" }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">법령 구분</th>
-                  <th scope="col">명칭</th>
-                  <th scope="col">근거 법령</th>
-                  <th scope="col">주요 제한사항</th>
-                </tr>
-              </thead>
-              <tbody>{rows}</tbody>
-            </table>
-          </div>
-        </div>
-      );
-    })
-    .filter(Boolean);
-  if (!blocks.length) return null;
+              {sources.slice(1).map((s, k) => (
+                <a key={k} className="legal-source extra" href={s.href!} target="_blank" rel="noopener noreferrer">
+                  {s.title || "관련 법령"} ↗
+                </a>
+              ))}
+            </td>
+            <td>
+              <Bullets text={item.restrictions} />
+            </td>
+          </tr>
+        );
+        first = false;
+      });
+    }
+  }
+  if (!rows.length) return null;
   return (
     <section className="block">
       <div className="block-head">
         <h2>토지이용계획 분석</h2>
       </div>
-      {blocks}
+      <div className="card table-card">
+        <table className="grid land-use">
+          <colgroup>
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "23%" }} />
+            <col style={{ width: "36%" }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">구분</th>
+              <th scope="col">법령 구분</th>
+              <th scope="col">명칭</th>
+              <th scope="col">근거 법령</th>
+              <th scope="col">주요 제한사항</th>
+            </tr>
+          </thead>
+          <tbody>{rows}</tbody>
+        </table>
+      </div>
     </section>
   );
 }

@@ -16,6 +16,9 @@ export interface Comparison {
   registry: string;
   landLedger: string;
   buildingLedger: string;
+  /** 판정용 정리 값 (화면에는 표시하지 않음) */
+  registryKey?: string;
+  ledgerKey?: string;
   /** 一致 | 不一致 | 판단불가 */
   result: string;
   detail: string;
