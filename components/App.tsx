@@ -199,7 +199,14 @@ export default function App() {
 
       <div className="layout">
         <aside className="side">
-          <h2 className="side-title">공부 PDF 첨부</h2>
+          <div className="side-docs">
+            <div className="source-title">첨부 서류</div>
+            <ul>
+              <li>등기사항전부증명서 (토지·건물·집합건물)</li>
+              <li>토지대장 / 건축물대장</li>
+              <li>토지이용계획확인서</li>
+            </ul>
+          </div>
           <button
             type="button"
             className={`dropzone ${dragging ? "dragging" : ""}`}
@@ -259,12 +266,6 @@ export default function App() {
           )}
 
           <div className="side-guide">
-            <div className="source-title">첨부 서류</div>
-            <ul>
-              <li>등기사항전부증명서 (토지·건물·집합건물)</li>
-              <li>토지대장 / 건축물대장</li>
-              <li>토지이용계획확인서</li>
-            </ul>
             <div className="source-title">분석 기준</div>
             <ul>
               <li>등기사항: 말소되지 않은 최신 유효사항, 접수일 순</li>

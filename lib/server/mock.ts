@@ -21,9 +21,9 @@ export const MOCK_RESULT: AnalysisResult = {
       ],
       comparison: [
         { item: "소재지번", registry: "방배동 908-28", landLedger: "방배동 908-28", buildingLedger: "", result: "一致", detail: "", literal: true, source: "토지대장 p.1" },
-        { item: "지목", registry: "대", landLedger: "대", buildingLedger: "", result: "一致", detail: "", literal: false, source: "토지대장 p.1" },
+        { item: "지목", registry: "대", landLedger: "대(垈)", buildingLedger: "", result: "一致", detail: "", literal: false, source: "토지대장 p.1" },
         { item: "면적", registry: "231.4㎡", landLedger: "231.5㎡", buildingLedger: "", result: "不一致", detail: "2003년 지적재조사로 면적 정정 이력", literal: false, source: "토지대장 p.1 토지표시 연혁" },
-        { item: "소유자", registry: "김○○, 이○○", landLedger: "김○○, 이○○", buildingLedger: "", result: "一致", detail: "", literal: true, source: "토지대장 p.2" },
+        { item: "소유자", registry: "김○○ (지분 1/2), 이○○ (지분 1/2)", landLedger: "김○○, 이○○", buildingLedger: "", result: "一致", detail: "", literal: true, source: "토지대장 p.2" },
         { item: "소유지분", registry: "각 1/2", landLedger: "각 2분의 1", buildingLedger: "", result: "一致", detail: "표기 방식만 다름", literal: false, source: "토지대장 p.2" },
       ],
       special: [{ date: "2003-11-05", text: "면적 정정 (231.4㎡ → 231.5㎡)\n지적재조사", source: "토지대장 p.1" }],
@@ -46,19 +46,20 @@ export const MOCK_RESULT: AnalysisResult = {
       ],
       rights: [],
       comparison: [
+        { item: "소재지번", registry: "신천동 7-18", landLedger: "", buildingLedger: "서울특별시 송파구 신천동 7-18", result: "一致", detail: "", literal: true, source: "" },
         { item: "동호", registry: "101동 1203호", landLedger: "", buildingLedger: "101동 1203호", result: "一致", detail: "", literal: true, source: "건축물대장 전유부 p.1" },
         { item: "전유면적", registry: "84.97㎡", landLedger: "", buildingLedger: "84.97㎡", result: "一致", detail: "", literal: false, source: "건축물대장 전유부 p.1" },
         { item: "용도", registry: "아파트", landLedger: "", buildingLedger: "공동주택(아파트)", result: "一致", detail: "대장은 대분류 함께 표기", literal: false, source: "건축물대장 전유부 p.1" },
         { item: "대지권 비율", registry: "37.581※검토※/339,500", landLedger: "", buildingLedger: "미첨부", result: "판단불가", detail: "대지권등록부 미첨부", literal: false, source: "" },
       ],
-      special: [],
+      special: [
+        { date: "2018-04-12", text: "위반건축물 표기\n발코니 무단 확장 6.2㎡", source: "건축물대장 전유부 p.2" },
+        { date: "2019-11-30", text: "위반건축물 표기 해제\n시정 완료", source: "건축물대장 전유부 p.2" },
+      ],
       landUse: [],
     },
   ],
   notes: [
-    "집합건물(101동 1203호)의 토지이용계획확인서와 대지권등록부가 첨부되지 않았습니다.",
-    "토지 갑구에 가압류(2024-08-21, 청구금액 1억 2천만원)가 있습니다. 평가 목적에 따라 권리 제한 여부를 확인하세요.",
-    "토지 면적이 등기 231.4㎡, 대장 231.5㎡로 다릅니다. 대장 정정 후 등기 미경료로 추정됩니다.",
-    "집합건물 대지권 비율의 분자 일부가 흐려 판독이 불명확합니다.",
+    "집합건물 대지권 비율 — 분자 일부 흐림",
   ],
 };

@@ -50,39 +50,114 @@ export function timeline(p: Property) {
 
 export type Verdict = { label: "일치" | "불일치" | "확인 필요"; reason: string; cls: "consistent" | "inconsistent" | "match-status" };
 
-/** 등기·대장 값과 모델 판정을 함께 보고 최종 판정 */
+/* ── 항목별 비교 규칙 ── */
+
+/** 공간정보관리법 28개 지목 (정식 명칭) */
+export const JIMOK = [
+  "전", "답", "과수원", "목장용지", "임야", "광천지", "염전", "대", "공장용지", "학교용지",
+  "주차장", "주유소용지", "창고용지", "도로", "철도용지", "제방", "하천", "구거", "유지", "양어장",
+  "수도용지", "공원", "체육용지", "유원지", "종교용지", "사적지", "묘지", "잡종지",
+];
+/** 지적도 부호 → 지목 */
+const JIMOK_CODE: Record<string, string> = {
+  전: "전", 답: "답", 과: "과수원", 목: "목장용지", 임: "임야", 광: "광천지", 염: "염전", 대: "대", 장: "공장용지",
+  학: "학교용지", 차: "주차장", 주: "주유소용지", 창: "창고용지", 도: "도로", 철: "철도용지", 제: "제방", 천: "하천",
+  구: "구거", 유: "유지", 양: "양어장", 수: "수도용지", 공: "공원", 체: "체육용지", 원: "유원지", 종: "종교용지",
+  사: "사적지", 묘: "묘지", 잡: "잡종지",
+};
+export function jimok(x: string) {
+  const t = x.replace(/[\s()（）]/g, "").replace(/^지목[:：]?/, "").replace(/垈/g, "");
+  if (t === "대지") return "대";
+  // 긴 이름부터 찾아 "대"가 "대지"·"공장용지" 등에 먼저 걸리지 않게
+  const full = [...JIMOK].sort((p, q) => q.length - p.length).find((j) => t === j || t.startsWith(j));
+  return full || JIMOK_CODE[t] || null;
+}
+
+/** 소유자 이름만 (지분·주소·주민번호·괄호 제거) */
+export function ownerNames(x: string) {
+  return x
+    .replace(/\([^)]*\)|（[^）]*）|\[[^\]]*\]/g, " ")
+    .split(/[,，、/·\n]|\s및\s|\s외\s/)
+    .map((s) =>
+      s
+        .replace(/공유자|소유자|소유권자|지분|(^|\s)각(?=\s|$)|외\s*\d+\s*(인|명)/g, " ")
+        .replace(/\d+\s*분의\s*\d+|\d+\s*\/\s*\d+|\d{6}-?[\d*]{7}|\d{6}-?\*+/g, " ")
+        .replace(/[^\p{L}○●＊*]/gu, "")
+        .trim()
+    )
+    .filter((s) => s.length >= 2 && !/^(주소|등록번호)$/.test(s));
+}
+
+/** 지번 주소만 (읍면동리가 + 산 + 본번-부번) */
+export function jibuns(x: string) {
+  const out = new Set<string>();
+  const re = /([가-힣0-9]*[가-힣][가-힣0-9]*(?:동|리|가))\s*(산\s*)?(\d+(?:\s*-\s*\d+)?)(?:\s*번지)?/g;
+  for (const m of x.matchAll(re)) out.add(`${m[1]} ${m[2] ? "산" : ""}${m[3].replace(/\s/g, "")}`);
+  if (!out.size) for (const m of x.matchAll(/(산\s*)?(\d+(?:-\d+)?)(?![\d.\-동호층])(?:\s*번지)?/g)) out.add(`${m[1] ? "산" : ""}${m[2]}`);
+  return [...out];
+}
+
+/** 첫 번째 면적 값(㎡) */
+export function area(x: string) {
+  const m = x.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(?:㎡|m²|m2|제곱미터)/i);
+  return m ? Number(m[1]) : NaN;
+}
+
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+/** 등기·대장 값을 항목별 규칙으로 비교해 최종 판정 */
 export function decide(item: Comparison, a: string, b: string, identity: string): Verdict {
+  const ok = (why: string): Verdict => ({ label: "일치", reason: why, cls: "consistent" });
+  const ng = (why: string): Verdict => ({ label: "불일치", reason: why, cls: "inconsistent" });
   const review = (why: string): Verdict => ({ label: "확인 필요", reason: why, cls: "match-status" });
-  if ([a, b, identity, item.item, item.detail].some(uncertain)) return review("원본 판독 필요");
+  if ([a, b, identity, item.item].some(uncertain)) return review("원본 판독 필요");
   if ([a, b].some((x) => !x || /확인\s*불가|자료 없음|미상|정보 없음|없음$|미첨부|미기재|명시 없음|해당 없음|^[-—]$/.test(x)))
     return review("비교값 부족");
-  const squash = (x: string) => x.replace(/\s/g, "");
-  if (item.literal)
-    return squash(a) === squash(b)
-      ? { label: "일치", reason: "원문 표기 동일", cls: "consistent" }
-      : review("표기 차이 · 실제 동일 여부 확인 필요");
-  if (!["一致", "不一致"].includes(item.result)) return review(item.detail || "비교 기준 확인 필요");
+  const name = item.item;
 
-  let same = squash(a) === squash(b);
-  let why = same ? "두 값 동일" : item.detail;
-  if (/면적/.test(item.item)) {
-    const parse = (x: string) => {
-      const m = x.trim().match(/^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(?:㎡|m²|m2|제곱미터)$/i);
-      return m ? Number(m[1].replaceAll(",", "")) : NaN;
-    };
-    const diff = parse(b) - parse(a);
-    if (!Number.isFinite(diff) && same && /\d/.test(a) && /㎡|m²/.test(a) && !/(미확인|추정|미상)/.test(a) && item.result === "一致")
-      return { label: "일치", reason: "각 면적 표기 동일", cls: "consistent" };
-    if (!Number.isFinite(diff)) return review("면적과 단위 확인 필요");
-    const d = Math.round(diff * 1e6) / 1e6;
-    same = d === 0;
-    why = same ? "차이 0㎡" : `대장이 ${Math.abs(d).toLocaleString("ko-KR", { maximumFractionDigits: 6 })}㎡ ${d > 0 ? "큼" : "작음"}`;
-  } else {
-    if (same && item.result === "不一致") return review("표시값과 판정 상충");
-    if (!same && item.result === "一致") return review("표기 차이 및 동일 여부 확인 필요");
-    if (!same && !why) why = "두 값이 다름";
+  if (/지목/.test(name)) {
+    const [ja, jb] = [jimok(a), jimok(b)];
+    if (!ja || !jb) return review("지목 명칭 확인 필요");
+    return ja === jb ? ok(`지목 동일 (${ja})`) : ng(`지목 다름 (${ja} / ${jb})`);
   }
-  return same ? { label: "일치", reason: why, cls: "consistent" } : { label: "불일치", reason: why, cls: "inconsistent" };
+  if (/소유자|소유권자|공유자/.test(name)) {
+    const [na, nb] = [ownerNames(a), ownerNames(b)];
+    if (!na.length || !nb.length) return review("소유자 이름 확인 필요");
+    return sameSet(na, nb) ? ok("소유자 이름 동일") : ng("소유자 이름 다름");
+  }
+  if (/소재|지번/.test(name)) {
+    const [ja, jb] = [jibuns(a), jibuns(b)];
+    if (!ja.length || !jb.length) return review("지번 주소 확인 필요");
+    // 한쪽에 동명이 없으면 번지만 비교
+    const key = (x: string) => x.replace(/^\S+\s/, "");
+    const bothDong = ja.every((x) => x.includes(" ")) && jb.every((x) => x.includes(" "));
+    const same = bothDong ? sameSet(ja, jb) : sameSet(ja.map(key), jb.map(key));
+    return same ? ok("지번 주소 동일") : ng("지번 주소 다름");
+  }
+  if (/면적/.test(name)) {
+    const [va, vb] = [area(a), area(b)];
+    if (!Number.isFinite(va) || !Number.isFinite(vb)) return review("면적 확인 필요");
+    const d = Math.round((vb - va) * 1e4) / 1e4;
+    return d === 0 ? ok("면적 동일") : ng(`면적 ${Math.abs(d).toLocaleString("ko-KR")}㎡ 차이`);
+  }
+
+  // 그 밖의 항목: 표기 비교 + 모델 판정
+  const squash = (x: string) => x.replace(/\s/g, "");
+  const same = squash(a) === squash(b);
+  if (same) return item.result === "不一致" ? review("표시값과 판정 상충") : ok("표기 동일");
+  if (item.literal) return review("표기 차이");
+  if (item.result === "一致") return ok("실질 동일");
+  if (item.result === "不一致") return ng("값이 다름");
+  return review("비교 기준 확인 필요");
+}
+
+/* ── 위반건축물: 표기와 해제가 함께 있으면 표기에 취소선 ── */
+const isViolation = (t: string) => /위반\s*건축물|위반건축/.test(t);
+const isRelease = (t: string) => /해제|해소|삭제|말소|시정\s*완료/.test(t);
+export function struckViolations(texts: string[]) {
+  const hasMark = texts.some((t) => isViolation(t) && !isRelease(t));
+  const hasRelease = texts.some((t) => isViolation(t) && isRelease(t));
+  return texts.map((t) => hasMark && hasRelease && isViolation(t) && !isRelease(t));
 }
 
 export const KIND_ORDER = ["토지", "건물", "구분건물"];

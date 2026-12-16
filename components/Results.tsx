@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { decide, hasContent, labelled, lines, shortAddress, sortByDate, timeline, uncertain } from "@/lib/analysis";
+import { decide, hasContent, labelled, lines, shortAddress, sortByDate, struckViolations, timeline, uncertain } from "@/lib/analysis";
 import type { AnalysisResult, Entry, Property } from "@/lib/types";
 
 const WARN_TITLE = "OCR 판독이 불명확합니다. 원본 확인이 필요합니다.";
@@ -125,10 +125,6 @@ function VerifyTable({ p }: { p: Property }) {
       const a = item.registry?.trim() || "확인 불가";
       const b = (land ? item.landLedger : item.buildingLedger)?.trim() || "확인 불가";
       const v = decide(item, a, b, p.identity);
-      const extra =
-        item.detail &&
-        item.detail !== v.reason &&
-        (!/면적/.test(item.item) || v.label === "확인 필요" || /합산|층별|발급일|공용|지하실|지층/.test(item.detail));
       return (
         <tr key={i}>
           <th scope="row">
@@ -140,20 +136,10 @@ function VerifyTable({ p }: { p: Property }) {
           <td className="val">
             <T>{b}</T>
           </td>
-          <td className={`verdict ${v.cls}`}>{v.label}</td>
-          <td className="basis">
-            <T>{v.reason}</T>
-            {extra && (
-              <small>
-                <T>{item.detail}</T>
-              </small>
-            )}
-            {item.source && (
-              <small>
-                <T>{item.source}</T>
-              </small>
-            )}
+          <td className="verdict-cell">
+            <span className={`verdict ${v.cls}`}>{v.label}</span>
           </td>
+          <td className="basis">{v.reason}</td>
         </tr>
       );
     });
@@ -186,6 +172,7 @@ function Comparison({ list }: { list: { p: Property; label: string }[] }) {
     .map(({ p, label }) => {
       const verify = <VerifyTable p={p} />;
       const specials = sortByDate((p.special || []).filter(hasContent));
+      const struck = struckViolations(specials.map((s) => s.text));
       const hasVerify = (p.comparison || []).some((c) => c.item) && !!p.pair?.length;
       if (!hasVerify && !specials.length) return null;
       return (
@@ -198,7 +185,7 @@ function Comparison({ list }: { list: { p: Property; label: string }[] }) {
                 <strong>대장 내 특이사항</strong>
                 <ul className="bullets ledger-list">
                   {specials.map((s, i) => (
-                    <li key={i}>
+                    <li key={i} className={struck[i] ? "struck" : undefined} title={struck[i] ? "위반건축물 표기 해제됨" : undefined}>
                       {s.date && <b>({s.date}) </b>}
                       <T>{s.text.replace(/\n+/g, ", ")}</T>
                     </li>
@@ -217,9 +204,9 @@ function Comparison({ list }: { list: { p: Property; label: string }[] }) {
       <div className="block-head">
         <h2>등기-대장 일치분석</h2>
         <span className="legend">
-          <i className="consistent">일치</i>
-          <i className="inconsistent">불일치</i>
-          <i className="match-status">확인 필요</i>
+          <span className="verdict consistent">일치</span>
+          <span className="verdict inconsistent">불일치</span>
+          <span className="verdict match-status">확인 필요</span>
         </span>
       </div>
       <div className="card table-card">
